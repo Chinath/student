@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>学生学业风险与成绩行为分析系统</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">AR</div>
+          <div>
+            <strong>学业风险分析</strong>
+            <span>Academic Risk Mining</span>
+          </div>
+        </div>
+        <nav class="nav-list" aria-label="主导航">
+          <button class="nav-item active" data-section="overview">总览</button>
+          <button class="nav-item" data-section="students">学生画像</button>
+          <button class="nav-item" data-section="clusters">行为聚类</button>
+          <button class="nav-item" data-section="rules">关联规则</button>
+          <button class="nav-item" data-section="cleaning">数据清洗</button>
+          <button class="nav-item" data-section="methods">方法实验</button>
+          <button class="nav-item" data-section="model">模型解释</button>
+        </nav>
+        <div class="model-note">
+          <span>算法链路</span>
+          <strong>风险评分 + K-Means + Apriori + 特征贡献</strong>
+        </div>
+      </aside>
+
+      <main class="workspace">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">数据挖掘驱动的学习预警</p>
+            <h1>学生学业风险与成绩行为分析系统</h1>
+          </div>
+          <div class="actions">
+            <label class="file-action">
+              <input id="csvInput" type="file" accept=".csv" />
+              导入 CSV
+            </label>
+            <button id="resetData" class="ghost-button">恢复样本</button>
+          </div>
+        </header>
+
+        <section class="toolbar" aria-label="筛选条件">
+          <div class="field">
+            <label for="gradeFilter">年级</label>
+            <select id="gradeFilter"></select>
+          </div>
+          <div class="field">
+            <label for="riskFilter">风险等级</label>
+            <select id="riskFilter">
+              <option value="all">全部</option>
+              <option value="高风险">高风险</option>
+              <option value="中风险">中风险</option>
+              <option value="低风险">低风险</option>
+            </select>
+          </div>
+          <div class="field grow">
+            <label for="searchInput">检索学生</label>
+            <input id="searchInput" type="search" placeholder="姓名、班级或学号" />
+          </div>
+          <div class="field compact">
+            <label for="supportRange">最小支持度</label>
+            <input id="supportRange" type="range" min="0.12" max="0.4" value="0.2" step="0.02" />
+          </div>
+        </section>
+
+        <section id="cleaning" class="view">
+          <div class="dashboard-grid">
+            <article class="panel wide">
+              <div class="panel-head">
+                <div>
+                  <h2>数据质量检测</h2>
+                  <p>识别缺失值、重复学号、异常范围和统计离群点</p>
+                </div>
+                <button id="cleanData" class="ghost-button">一键清洗</button>
+              </div>
+              <div id="qualityCards" class="quality-grid"></div>
+              <div id="cleaningLog" class="cleaning-log"></div>
+            </article>
+            <article class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>清洗策略</h2>
+                  <p>面向建模前的数据预处理</p>
+                </div>
+              </div>
+              <div class="strategy-list">
+                <div><strong>缺失值填补</strong><span>数值字段使用中位数，文本字段补为“未知”。</span></div>
+                <div><strong>重复记录处理</strong><span>按学号保留第一条记录，移除重复行。</span></div>
+                <div><strong>异常范围修正</strong><span>百分制字段截断到 0-100，学习时长截断到 0-8。</span></div>
+                <div><strong>离群点标记</strong><span>使用 Z-Score 发现极端成绩和极端学习时长。</span></div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section id="methods" class="view">
+          <div class="method-layout">
+            <article class="panel method-controls">
+              <div class="panel-head">
+                <div>
+                  <h2>数据挖掘方法实验</h2>
+                  <p>选择算法、设置参数并查看实验结果</p>
+                </div>
+              </div>
+              <div class="method-form">
+                <div class="field">
+                  <label for="taskType">任务类型</label>
+                  <select id="taskType"></select>
+                </div>
+                <div class="field">
+                  <label for="methodSelect">算法方法</label>
+                  <select id="methodSelect"></select>
+                </div>
+                <div id="paramPanel" class="param-panel"></div>
+              </div>
+              <div class="method-actions">
+                <button id="runExperiment" class="file-action">训练模型</button>
+                <button id="compareExperiment" class="ghost-button">实验对比</button>
+                <button id="downloadExperiment" class="ghost-button">下载结果</button>
+              </div>
+              <div id="methodExplain" class="method-explain"></div>
+            </article>
+
+            <article class="panel method-results">
+              <div class="panel-head">
+                <div>
+                  <h2>模型训练与结果展示</h2>
+                  <p id="resultSubtitle">等待实验运行</p>
+                </div>
+              </div>
+              <div id="metricCards" class="metric-strip"></div>
+              <div class="method-grid">
+                <div class="chart-wrap square method-chart-frame"><canvas id="methodChart" width="560" height="360"></canvas></div>
+                <div id="methodDetails" class="method-details"></div>
+              </div>
+            </article>
+
+            <article class="panel wide method-compare">
+              <div class="panel-head">
+                <div>
+                  <h2>实验对比与数据表格</h2>
+                  <p>比较不同算法或参数变化下的效果</p>
+                </div>
+              </div>
+              <div class="chart-wrap"><canvas id="compareChart" width="860" height="280"></canvas></div>
+              <div class="table-wrap"><table id="methodTable"></table></div>
+            </article>
+          </div>
+        </section>
+
+        <section id="overview" class="view active">
+          <div class="kpi-grid">
+            <article class="metric">
+              <span>学生数</span>
+              <strong id="studentCount">0</strong>
+              <small id="dataScope">样本数据</small>
+            </article>
+            <article class="metric danger">
+              <span>高风险人数</span>
+              <strong id="highRiskCount">0</strong>
+              <small id="highRiskRate">0%</small>
+            </article>
+            <article class="metric">
+              <span>平均成绩</span>
+              <strong id="avgScore">0</strong>
+              <small id="scoreTrend">较上期</small>
+            </article>
+            <article class="metric">
+              <span>行为聚类</span>
+              <strong id="clusterCount">3</strong>
+              <small>K-Means</small>
+            </article>
+          </div>
+
+          <div class="dashboard-grid">
+            <article class="panel wide">
+              <div class="panel-head">
+                <div>
+                  <h2>风险分布</h2>
+                  <p>按风险等级统计当前筛选范围</p>
+                </div>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="riskChart" width="760" height="260"></canvas>
+              </div>
+            </article>
+            <article class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>成绩-行为散点</h2>
+                  <p>横轴学习投入，纵轴综合成绩</p>
+                </div>
+              </div>
+              <div class="chart-wrap square">
+                <canvas id="scatterChart" width="420" height="320"></canvas>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section id="students" class="view">
+          <div class="split-layout">
+            <article class="panel table-panel">
+              <div class="panel-head">
+                <div>
+                  <h2>学生风险清单</h2>
+                  <p>按风险分数从高到低排序</p>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>学生</th>
+                      <th>班级</th>
+                      <th>成绩</th>
+                      <th>趋势</th>
+                      <th>出勤</th>
+                      <th>风险</th>
+                      <th>画像</th>
+                    </tr>
+                  </thead>
+                  <tbody id="studentRows"></tbody>
+                </table>
+              </div>
+            </article>
+            <article class="panel profile-panel">
+              <div class="panel-head">
+                <div>
+                  <h2>个体画像</h2>
+                  <p id="selectedSubtitle">选择学生查看画像</p>
+                </div>
+              </div>
+              <div id="studentProfile" class="profile-empty">暂无选中学生</div>
+            </article>
+          </div>
+        </section>
+
+        <section id="clusters" class="view">
+          <div class="dashboard-grid">
+            <article class="panel wide">
+              <div class="panel-head">
+                <div>
+                  <h2>学习行为聚类</h2>
+                  <p>基于出勤、作业、学习时长、课堂参与和成绩趋势</p>
+                </div>
+              </div>
+              <div id="clusterCards" class="cluster-grid"></div>
+            </article>
+            <article class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>聚类质心</h2>
+                  <p>标准化特征均值</p>
+                </div>
+              </div>
+              <div class="chart-wrap square">
+                <canvas id="clusterChart" width="420" height="320"></canvas>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section id="rules" class="view">
+          <article class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>学业风险关联规则</h2>
+                <p>Apriori 挖掘行为组合与风险结果之间的强关联</p>
+              </div>
+              <span id="supportLabel" class="pill">支持度 ≥ 20%</span>
+            </div>
+            <div id="rulesList" class="rules-list"></div>
+          </article>
+        </section>
+
+        <section id="model" class="view">
+          <div class="dashboard-grid">
+            <article class="panel wide">
+              <div class="panel-head">
+                <div>
+                  <h2>风险模型解释</h2>
+                  <p>由成绩、趋势、出勤、作业、参与度和学习投入综合计算</p>
+                </div>
+              </div>
+              <div class="model-grid">
+                <div>
+                  <h3>特征贡献</h3>
+                  <div id="featureBars" class="feature-bars"></div>
+                </div>
+                <div>
+                  <h3>预警分层</h3>
+                  <div class="risk-scale">
+                    <div><span class="dot high"></span>高风险：风险分 ≥ 70</div>
+                    <div><span class="dot mid"></span>中风险：40 ≤ 风险分 &lt; 70</div>
+                    <div><span class="dot low"></span>低风险：风险分 &lt; 40</div>
+                  </div>
+                  <div id="modelInsight" class="insight-box"></div>
+                </div>
+              </div>
+            </article>
+            <article class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>干预建议</h2>
+                  <p>按主要风险因子生成</p>
+                </div>
+              </div>
+              <div id="interventionList" class="intervention-list"></div>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="app.js"></script>
+    <script src="methods.js"></script>
+  </body>
+</html>

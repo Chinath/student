@@ -1,0 +1,4 @@
+# 本项目为纯前端静态网页应用，无 Python 第三方依赖。
+# 运行方式：直接用浏览器打开 index.html。
+# 如需通过本地服务器运行，可使用 Python 标准库：
+# python -m http.server 8000
